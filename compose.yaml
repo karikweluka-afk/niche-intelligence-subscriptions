@@ -1,0 +1,18 @@
+services:
+  niche-intelligence:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8002:8000"
+    volumes:
+      - intelligence_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  intelligence_data:
