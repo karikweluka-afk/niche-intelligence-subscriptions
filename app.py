@@ -80,9 +80,14 @@ def ingest(x_admin_key:str|None=Header(default=None)):
     for src in srcs:
         try:
             check_feed_url(src["url"])
-            response=requests.get(src["url"],timeout=TIMEOUT,headers={"User-Agent":"NicheIntelligence/1.0"})
+            response=requests.get(src["url"],timeout=TIMEOUT,headers={"User-Agent":"NicheIntelligence/1.0"},allow_redirects=False,stream=True)
+            if response.is_redirect: raise ValueError("Feed redirects are disabled; register the final HTTPS feed URL")
             response.raise_for_status()
-            parsed=feedparser.parse(response.content)
+            payload=bytearray()
+            for chunk in response.iter_content(32768):
+                payload.extend(chunk)
+                if len(payload)>1000000: raise ValueError("Feed exceeds 1 MB limit")
+            parsed=feedparser.parse(bytes(payload))
             for e in parsed.entries[:100]:
                 link=str(e.get("link","")).strip()
                 title=str(e.get("title","")).strip()[:500]
